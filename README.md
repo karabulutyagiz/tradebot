@@ -1,131 +1,157 @@
-# TradeBot - Kripto Arbitraj Botu
+# TradeBot
 
-Binance TR ve BtcTurk borsaları arası cross-exchange arbitraj fırsatlarını tespit eden bot. **Transfer'siz arbitraj** - aynı anda iki borsada işlem yapar.
+TradeBot, Binance TR ve BtcTurk arasindaki TRY paritelerinde fiyat farklarini izleyen, arbitraj firsatlarini hesaplayan ve uygun kosullarda islem akisi olusturabilen Python tabanli bir kripto arbitraj botudur.
 
-## Özellikler
+Proje, is basvurularinda backend/Python gelistirme, API entegrasyonu, konfigurable servis tasarimi, risk kontrolleri ve moduler proje yapisi becerilerini gostermek amaciyla hazirlanmistir.
 
-- **Cross-Exchange Arbitraj**: Binance TR ↔ BtcTurk arası fiyat farklarından yararlanma
-- **Transfer'siz İşlem**: Aynı anda AL + SAT, transfer bekleme süresi yok
-- **TRY Pariteleri**: Her iki borsa da TRY kullanıyor, dönüşüm gereksiz
-- **Bakiye Takibi**: Her iki borsada coin/TRY bakiyesi izleme
-- **Denge Uyarısı**: %20+ bakiye dengesizliğinde Telegram bildirimi
-- **Telegram Bildirimleri**: Fırsat ve işlem bildirimleri
-- **Test Modu**: Varsayılan açık (gerçek işlem yapmaz)
-- **Risk Yönetimi**: Cooldown, günlük işlem limiti
+> Not: Bu proje egitim ve portfolyo amaclidir. Finansal tavsiye degildir. Varsayilan olarak test modunda calisir.
 
-## Komisyonlar
+## One Cikanlar
 
-| Borsa | Maker | Taker |
-|-------|-------|-------|
-| Binance TR | %0.10 | %0.10 |
-| BtcTurk | %0.09 | %0.19 |
-| **Toplam (Çift Yönlü)** | - | **%0.29** |
+- Binance TR ve BtcTurk icin ayri exchange wrapper yapisi
+- Cross-exchange fiyat izleme ve spread hesaplama
+- Komisyonlari hesaba katan net kar/firsat analizi
+- Transfer beklemeden es zamanli al-sat stratejisi modeli
+- Test modu ile gercek emir gondermeden calisma
+- Gunluk islem limiti, cooldown ve minimum kar esigi kontrolleri
+- Telegram bildirim entegrasyonu
+- YAML ve environment variable tabanli konfigrasyon
+- Moduler klasor yapisi ve genisletilebilir exchange mimarisi
 
-**Minimum karlı spread: %0.35+**
+## Teknolojiler
+
+- Python 3
+- ccxt
+- requests
+- PyYAML
+- python-dotenv
+- Telegram Bot API
+
+## Proje Mimarisi
+
+```text
+tradebot/
+├── config/
+│   └── settings.yaml          # Bot ayarlari ve risk parametreleri
+├── src/
+│   ├── core/
+│   │   ├── executor.py        # Islem akisi ve emir yonetimi
+│   │   ├── opportunity_finder.py
+│   │   └── price_monitor.py
+│   ├── exchanges/
+│   │   ├── base.py            # Ortak exchange arayuzu
+│   │   ├── binancetr.py       # Binance TR entegrasyonu
+│   │   └── btcturk.py         # BtcTurk entegrasyonu
+│   ├── notifications/
+│   │   └── telegram.py        # Telegram bildirimleri
+│   └── utils/
+│       ├── helpers.py
+│       └── logger.py
+├── demo.py                    # API anahtari gerektirmeyen demo akis
+├── main.py                    # Uygulama giris noktasi
+├── requirements.txt
+└── README.md
+```
+
+## Calisma Mantigi
+
+Bot iki borsadan fiyat verilerini alir, ayni parite icin alis/satis fiyatlarini karsilastirir ve komisyon sonrasi net spread hesaplar.
+
+Ornek senaryo:
+
+```text
+BtcTurk satis fiyati:    12.10 TRY
+Binance TR alis fiyati: 12.00 TRY
+
+Ayni anda:
+- BtcTurk uzerinden satis emri
+- Binance TR uzerinden alis emri
+
+Amac:
+- Transfer suresi beklemeden fiyat farkindan yararlanmak
+- Borsalar arasindaki bakiye dagilimini izlemek
+- Risk parametreleri disinda islem yapmamak
+```
 
 ## Kurulum
 
 ```bash
+git clone https://github.com/karabulutyagiz/tradebot.git
 cd tradebot
-
-# Bağımlılıkları yükle
 pip install -r requirements.txt
-
-# .env dosyasını oluştur
 cp .env.example .env
-# .env dosyasını düzenleyerek API key'leri gir
 ```
 
-## Yapılandırma
+`.env` dosyasini kendi API bilgilerinizle doldurun:
 
-`.env` dosyasına aşağıdaki değerleri girin:
+```env
+BINANCETR_API_KEY=your_binancetr_api_key_here
+BINANCETR_API_SECRET=your_binancetr_api_secret_here
 
-```
-BINANCETR_API_KEY=your_api_key
-BINANCETR_API_SECRET=your_api_secret
+BTCTURK_API_KEY=your_btcturk_api_key_here
+BTCTURK_API_SECRET=your_btcturk_api_secret_here
 
-BTCTURK_API_KEY=your_api_key
-BTCTURK_API_SECRET=your_api_secret
-
-TELEGRAM_BOT_TOKEN=your_bot_token
-TELEGRAM_CHAT_ID=your_chat_id
+TELEGRAM_BOT_TOKEN=your_telegram_bot_token_here
+TELEGRAM_CHAT_ID=your_telegram_chat_id_here
 ```
 
-`config/settings.yaml` dosyasından bot ayarlarını özelleştirebilirsiniz:
+## Konfigrasyon
 
-- `test_mode`: `true` ise gerçek işlem yapmaz
-- `min_profit_threshold`: Minimum kar oranı (varsayılan: 0.0035 = %0.35)
-- `trade_amount_try`: İşlem başına TRY miktarı (varsayılan: 1000)
-- `max_imbalance_percent`: Maksimum bakiye dengesizliği (varsayılan: 0.20 = %20)
+Bot davranislari `config/settings.yaml` uzerinden yonetilir.
 
-## Çalıştırma
+Onemli parametreler:
+
+| Parametre | Aciklama |
+|-----------|----------|
+| `test_mode` | `true` ise gercek islem gonderilmez |
+| `min_profit_threshold` | Minimum net kar esigi |
+| `trade_amount_try` | Islem basina TRY tutari |
+| `max_daily_trades` | Gunluk maksimum islem sayisi |
+| `cooldown_seconds` | Islemler arasi bekleme suresi |
+| `max_imbalance_percent` | Borsalar arasi maksimum bakiye dengesizligi |
+
+## Calistirma
+
+API anahtari gerektirmeyen demo akis:
 
 ```bash
-cd tradebot
-
-# Demo (API key gerektirmez)
 python3 demo.py
+```
 
-# Tam bot (API key gerekli)
+Ana uygulama:
+
+```bash
 python3 main.py
 ```
 
-## Transfer'siz Arbitraj Stratejisi
+## Guvenlik Notlari
 
-```
-Fırsat: BtcTurk'te XRP 12.10 TL, Binance TR'de 12.00 TL
+- `.env` dosyasi repoya dahil edilmez.
+- API key ve secret bilgileri yalnizca environment variable olarak okunur.
+- Gercek islem yapmadan once `test_mode: true` ile davranislar test edilmelidir.
+- Borsa API anahtarlarina minimum gerekli yetkiler verilmelidir.
+- Withdrawal/para cekme yetkisi olan API anahtarlari kullanilmamalidir.
 
-Aynı Anda:
-├── BtcTurk:   100 XRP SAT @ 12.10 TL  → 1,210 TL kazan
-└── BinanceTR: 100 XRP AL  @ 12.00 TL  → 1,200 TL harca
+## Gelistirme Notlari
 
-Net Kar (komisyon sonrası): ~6.6 TL
-Süre: Anlık (transfer yok)
-```
+Bu projede amac yalnizca arbitraj fikrini kodlamak degil, ayni zamanda surdurulebilir bir servis yapisi kurmaktir.
 
-### Avantajlar
+Uygulanan yaklasimlar:
 
-| Özellik | Transfer'li | Transfer'siz |
-|---------|-------------|--------------|
-| Süre | 5-30 dk | Anlık |
-| Transfer ücreti | Var | Yok |
-| Fırsat kaybı | Yüksek | Düşük |
+- Exchange entegrasyonlarini ortak bir base class arkasinda toplama
+- Is mantigini `core` katmaninda API detaylarindan ayirma
+- Risk parametrelerini kod yerine config dosyasindan yonetme
+- Bildirim mekanizmasini ana arbitraj akisi disinda tutma
+- Demo moduyla projeyi API anahtari olmadan incelenebilir hale getirme
 
-### Başlangıç Bakiyesi Önerisi
+## Yol Haritasi
 
-| Borsa | TRY | XRP |
-|-------|-----|-----|
-| Binance TR | 10.000 TL | 500 adet |
-| BtcTurk | 10.000 TL | 500 adet |
+- Unit test kapsamlarini genisletmek
+- Dockerfile eklemek
+- Structured logging destegi eklemek
+- Backtesting modu gelistirmek
+- Web tabanli izleme paneli eklemek
 
-## Günlük Kar Tahmini (20.000 TL sermaye)
+## Sorumluluk Reddi
 
-| İşlem Sayısı | Tek Kar | Günlük Kar |
-|--------------|---------|------------|
-| 10 | ~7 TL | ~70 TL |
-| 20 | ~7 TL | ~140 TL |
-| 40 | ~7 TL | ~280 TL |
-
-## Proje Yapısı
-
-```
-tradebot/
-├── config/
-│   └── settings.yaml      # Bot ayarları
-├── src/
-│   ├── exchanges/         # Borsa API wrapper'ları
-│   │   ├── binancetr.py   # Binance TR
-│   │   └── btcturk.py     # BtcTurk
-│   ├── core/              # Fiyat izleme, fırsat bulma, işlem
-│   ├── notifications/     # Telegram bildirimleri
-│   └── utils/             # Yardımcı fonksiyonlar
-├── demo.py                # Demo (API key gerektirmez)
-├── main.py                # Ana dosya
-└── requirements.txt       # Bağımlılıklar
-```
-
-## Uyarı
-
-- **Test modunda** başlayın ve sistemi anlayana kadar gerçek para kullanmayın
-- API key'lerinizi asla paylaşmayın veya commit etmeyin
-- Arbitraj risk içerir, kendi sorumluluğunuzda kullanın
+Bu proje portfolyo ve egitim amaclidir. Kripto para islemleri yuksek risk icerir. Bu kodun kullanimi sonucunda olusabilecek finansal kayiplardan proje sahibi sorumlu degildir.
