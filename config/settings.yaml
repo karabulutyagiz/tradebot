@@ -1,0 +1,60 @@
+test_mode: true
+
+arbitrage:
+  min_profit_threshold: 0.0035
+  max_profit_threshold: 0.10
+  trade_amount_try: 1000
+  require_balance_check: true
+  max_imbalance_percent: 0.20
+  
+exchanges:
+  binancetr:
+    enabled: true
+    testnet: false
+    fees:
+      maker: 0.001
+      taker: 0.001
+    symbols:
+      - BTC/TRY
+      - ETH/TRY
+      - SOL/TRY
+      - XRP/TRY
+      - DOGE/TRY
+      
+  btcturk:
+    enabled: true
+    testnet: false
+    fees:
+      maker: 0.0009
+      taker: 0.0019
+    symbols:
+      - BTC/TRY
+      - ETH/TRY
+      - SOL/TRY
+      - XRP/TRY
+      - DOGE/TRY
+
+monitoring:
+  update_interval_seconds: 2
+  price_cache_ttl_seconds: 5
+  
+risk:
+  max_position_size_try: 35000
+  max_daily_trades: 50
+  max_daily_loss_try: 3500
+  cooldown_after_trade_seconds: 5
+  
+notifications:
+  telegram:
+    enabled: true
+    notify_on_opportunity: true
+    notify_on_trade: true
+    notify_on_error: true
+    notify_on_imbalance: true
+    min_profit_for_notification: 0.005
+
+logging:
+  level: INFO
+  file: logs/tradebot.log
+  max_size_mb: 100
+  backup_count: 5
